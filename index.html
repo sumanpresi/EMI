@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMI Details Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 30px;
+            background: #f8f9fa;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .summary-card h3 {
+            color: #667eea;
+            font-size: 0.9em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .summary-card.short {
+            border-left: 4px solid #10b981;
+        }
+
+        .summary-card.long {
+            border-left: 4px solid #ef4444;
+        }
+
+        .summary-card.total {
+            border-left: 4px solid #f59e0b;
+        }
+
+        .controls {
+            padding: 20px 30px;
+            background: white;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .table-container {
+            padding: 30px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+            position: relative;
+            white-space: nowrap;
+        }
+
+        th:hover {
+            background: linear-gradient(135deg, #5568d3 0%, #653a8b 100%);
+        }
+
+        th .sort-indicator {
+            margin-left: 5px;
+            font-size: 0.8em;
+            opacity: 0.6;
+        }
+
+        th.sorted-asc .sort-indicator::after {
+            content: '▲';
+            opacity: 1;
+        }
+
+        th.sorted-desc .sort-indicator::after {
+            content: '▼';
+            opacity: 1;
+        }
+
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        tr.completed {
+            opacity: 0.6;
+            background: #f3f4f6;
+        }
+
+        tr.completed td {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        tr.completed .badge {
+            background: #d1d5db;
+            color: #6b7280;
+        }
+
+        .status-badge {
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.75em;
+            font-weight: 600;
+            display: inline-block;
+            margin-left: 5px;
+        }
+
+        .status-badge.completed {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-badge.upcoming {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-badge.active {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge.short {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge.long {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .amount {
+            font-weight: 600;
+            color: #059669;
+        }
+
+        .remaining {
+            font-weight: 600;
+            color: #dc2626;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #059669);
+            transition: width 0.3s ease;
+        }
+
+        .date {
+            font-size: 0.9em;
+            color: #6b7280;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 20px 30px;
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #9ca3af;
+            font-size: 1.1em;
+        }
+
+        @media (max-width: 768px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-buttons {
+                flex-direction: column;
+            }
+
+            table {
+                font-size: 0.9em;
+            }
+
+            th, td {
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💳 EMI Details Tracker</h1>
+            <p>Comprehensive EMI & Loan Management Dashboard</p>
+            <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.9;">📅 Calculated as of: <span id="currentDate"></span></p>
+        </div>
+
+        <div class="summary-cards" id="summaryCards">
+            <!-- Summary cards will be dynamically generated -->
+        </div>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Search by expense, bank, or any detail...">
+            </div>
+            <div class="filter-buttons">
+                <button class="filter-btn active" data-filter="all">All EMIs</button>
+                <button class="filter-btn" data-filter="short">Short Term</button>
+                <button class="filter-btn" data-filter="long">Long Term</button>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table id="emiTable">
+                <thead>
+                    <tr>
+                        <th data-column="srNo">Sr. No.<span class="sort-indicator"></span></th>
+                        <th data-column="expense">Expense<span class="sort-indicator"></span></th>
+                        <th data-column="monthlyAmount">Monthly Amount<span class="sort-indicator"></span></th>
+                        <th data-column="startDate">Start Date<span class="sort-indicator"></span></th>
+                        <th data-column="endDate">End Date<span class="sort-indicator"></span></th>
+                        <th data-column="remainingAmount">Remaining Amount<span class="sort-indicator"></span></th>
+                        <th data-column="monthsRemaining">Months Left<span class="sort-indicator"></span></th>
+                        <th data-column="bank">Bank/Card<span class="sort-indicator"></span></th>
+                        <th data-column="term">Term<span class="sort-indicator"></span></th>
+                        <th data-column="progress">Progress<span class="sort-indicator"></span></th>
+                    </tr>
+                </thead>
+                <tbody id="emiTableBody">
+                    <!-- Table rows will be dynamically generated -->
+                </tbody>
+            </table>
+            <div id="noResults" class="no-results" style="display: none;">
+                No EMIs found matching your search criteria
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>💡 Click on column headers to sort • Use search to filter • Click term buttons to filter by type</p>
+            <p style="margin-top: 10px;">⚡ Remaining amounts and months are automatically calculated based on current date</p>
+            <p style="margin-top: 5px;">Last Updated: <span id="lastUpdated"></span></p>
+        </div>
+    </div>
+
+    <script>
+        // EMI Data - Base information
+        const emiDataBase = [
+            {
+                srNo: 1,
+                expense: "apple care plus",
+                monthlyAmount: 708.26,
+                startDate: "2026-01-05",
+                endDate: "2026-12-12",
+                bank: "ICICI Amazon Pay",
+                term: "short"
+            },
+            {
+                srNo: 2,
+                expense: "Car Loan",
+                monthlyAmount: 14431.00,
+                startDate: "2021-09-05",
+                endDate: "2026-09-05",
+                bank: "ICICI Debit",
+                term: "short"
+            },
+            {
+                srNo: 3,
+                expense: "Sennheiser earbuds",
+                monthlyAmount: 1297.66,
+                startDate: "2025-04-02",
+                endDate: "2026-05-02",
+                bank: "SBI Credit Card",
+                term: "short"
+            },
+            {
+                srNo: 4,
+                expense: "pixel 8a Suman",
+                monthlyAmount: 2718.37,
+                startDate: "2025-04-24",
+                endDate: "2026-04-24",
+                bank: "SBI Credit Card",
+                term: "short"
+            },
+            {
+                srNo: 5,
+                expense: "Fuji xt3",
+                monthlyAmount: 3771.39,
+                startDate: "2024-11-05",
+                endDate: "2026-04-05",
+                bank: "ICICI Amazon Pay",
+                term: "short"
+            },
+            {
+                srNo: 6,
+                expense: "Keyboard iPad air M3",
+                monthlyAmount: 5160.00,
+                startDate: "2025-11-05",
+                endDate: "2026-05-06",
+                bank: "SBI Credit Card",
+                term: "short"
+            },
+            {
+                srNo: 7,
+                expense: "Apple air pods2",
+                monthlyAmount: 2200.00,
+                startDate: "2025-07-12",
+                endDate: "2026-04-05",
+                bank: "HDFC Money back +",
+                term: "short"
+            },
+            {
+                srNo: 9,
+                expense: "iPad Mini",
+                monthlyAmount: 1720.00,
+                startDate: "2025-05-02",
+                endDate: "2027-04-03",
+                bank: "Bajaj",
+                term: "short"
+            },
+            {
+                srNo: 10,
+                expense: "iPad Air M3 11\"",
+                monthlyAmount: 2826.00,
+                startDate: "2025-04-06",
+                endDate: "2027-04-06",
+                bank: "HDFC Finance",
+                term: "short"
+            },
+            {
+                srNo: 11,
+                expense: "iPad Air 13\"",
+                monthlyAmount: 4000.00,
+                startDate: "2025-12-02",
+                endDate: "2027-12-02",
+                bank: "Bajaj",
+                term: "short"
+            },
+            {
+                srNo: 12,
+                expense: "Home Loan",
+                monthlyAmount: 21165.00,
+                startDate: "2021-02-05",
+                endDate: "2038-07-05",
+                bank: "ICICI Debit",
+                term: "long"
+            },
+            {
+                srNo: 13,
+                expense: "HDFC health insurance",
+                monthlyAmount: 2721.00,
+                startDate: "2023-07-12",
+                endDate: "2046-07-02",
+                bank: "ICICI Amazon Pay",
+                term: "long"
+            },
+            {
+                srNo: 14,
+                expense: "Apple watch",
+                monthlyAmount: 2567.00,
+                startDate: "2026-01-19",
+                endDate: "2026-12-12",
+                bank: "HDFC Money back +",
+                term: "short"
+            },
+            {
+                srNo: 15,
+                expense: "power bank",
+                monthlyAmount: 1048.00,
+                startDate: "2026-01-13",
+                endDate: "2026-04-13",
+                bank: "ICICI Amazon Pay",
+                term: "short"
+            },
+            {
+                srNo: 16,
+                expense: "Loan",
+                monthlyAmount: 2500.00,
+                startDate: "2026-01-18",
+                endDate: "2026-12-22",
+                bank: "HDFC Money back +",
+                term: "short"
+            }
+        ];
+
+        // Calculate months between two dates
+        function getMonthsDifference(date1, date2) {
+            const d1 = new Date(date1);
+            const d2 = new Date(date2);
+            const months = (d2.getFullYear() - d1.getFullYear()) * 12 + (d2.getMonth() - d1.getMonth());
+            return Math.max(0, months);
+        }
+
+        // Calculate remaining months and amount based on current date
+        function calculateRemainingDetails(item) {
+            const today = new Date();
+            const startDate = new Date(item.startDate);
+            const endDate = new Date(item.endDate);
+            
+            // If loan hasn't started yet, all months remain
+            if (today < startDate) {
+                const totalMonths = getMonthsDifference(startDate, endDate);
+                return {
+                    monthsRemaining: totalMonths,
+                    remainingAmount: item.monthlyAmount * totalMonths
+                };
+            }
+            
+            // If loan has ended, nothing remains
+            if (today > endDate) {
+                return {
+                    monthsRemaining: 0,
+                    remainingAmount: 0
+                };
+            }
+            
+            // Calculate months remaining from today to end date
+            const monthsRemaining = getMonthsDifference(today, endDate);
+            const remainingAmount = item.monthlyAmount * monthsRemaining;
+            
+            return {
+                monthsRemaining,
+                remainingAmount
+            };
+        }
+
+        // Process EMI data with calculated values
+        function processEmiData() {
+            return emiDataBase.map(item => {
+                const calculated = calculateRemainingDetails(item);
+                return {
+                    ...item,
+                    monthsRemaining: calculated.monthsRemaining,
+                    remainingAmount: calculated.remainingAmount
+                };
+            });
+        }
+
+        let emiData = processEmiData();
+
+        let currentData = [...emiData];
+        let currentSort = { column: null, direction: 'asc' };
+        let currentFilter = 'all';
+
+        // Calculate summary statistics
+        function calculateSummary(data) {
+            const shortTerm = data.filter(item => item.term === 'short');
+            const longTerm = data.filter(item => item.term === 'long');
+
+            return {
+                totalMonthly: data.reduce((sum, item) => sum + item.monthlyAmount, 0),
+                totalRemaining: data.reduce((sum, item) => sum + item.remainingAmount, 0),
+                shortTermMonthly: shortTerm.reduce((sum, item) => sum + item.monthlyAmount, 0),
+                longTermMonthly: longTerm.reduce((sum, item) => sum + item.monthlyAmount, 0),
+                shortTermRemaining: shortTerm.reduce((sum, item) => sum + item.remainingAmount, 0),
+                longTermRemaining: longTerm.reduce((sum, item) => sum + item.remainingAmount, 0),
+                totalCount: data.length,
+                shortTermCount: shortTerm.length,
+                longTermCount: longTerm.length
+            };
+        }
+
+        // Format currency
+        function formatCurrency(amount) {
+            return '₹' + amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        // Format date
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('en-IN', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        // Calculate progress percentage
+        function calculateProgress(monthsRemaining, startDate, endDate) {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            const totalMonths = Math.round((end - start) / (1000 * 60 * 60 * 24 * 30));
+            const elapsed = totalMonths - monthsRemaining;
+            return Math.round((elapsed / totalMonths) * 100);
+        }
+
+        // Render summary cards
+        function renderSummary() {
+            const summary = calculateSummary(currentData);
+            const summaryHTML = `
+                <div class="summary-card total">
+                    <h3>Total Monthly EMI</h3>
+                    <div class="value">${formatCurrency(summary.totalMonthly)}</div>
+                    <p style="margin-top: 10px; color: #6b7280;">${summary.totalCount} active EMIs</p>
+                </div>
+                <div class="summary-card total">
+                    <h3>Total Remaining</h3>
+                    <div class="value">${formatCurrency(summary.totalRemaining)}</div>
+                    <p style="margin-top: 10px; color: #6b7280;">All loans combined</p>
+                </div>
+                <div class="summary-card short">
+                    <h3>🍾 Short Term</h3>
+                    <div class="value">${formatCurrency(summary.shortTermMonthly)}</div>
+                    <p style="margin-top: 10px; color: #6b7280;">${summary.shortTermCount} EMIs | ${formatCurrency(summary.shortTermRemaining)} remaining</p>
+                </div>
+                <div class="summary-card long">
+                    <h3>🧨 Long Term</h3>
+                    <div class="value">${formatCurrency(summary.longTermMonthly)}</div>
+                    <p style="margin-top: 10px; color: #6b7280;">${summary.longTermCount} EMIs | ${formatCurrency(summary.longTermRemaining)} remaining</p>
+                </div>
+            `;
+            document.getElementById('summaryCards').innerHTML = summaryHTML;
+        }
+
+        // Render table
+        function renderTable() {
+            const tbody = document.getElementById('emiTableBody');
+            const noResults = document.getElementById('noResults');
+
+            if (currentData.length === 0) {
+                tbody.innerHTML = '';
+                noResults.style.display = 'block';
+                return;
+            }
+
+            noResults.style.display = 'none';
+            
+            const rows = currentData.map(item => {
+                const progress = calculateProgress(item.monthsRemaining, item.startDate, item.endDate);
+                const today = new Date();
+                const startDate = new Date(item.startDate);
+                const endDate = new Date(item.endDate);
+                
+                // Determine status
+                let status = 'active';
+                let statusText = '🟢 Active';
+                let rowClass = '';
+                
+                if (today > endDate || item.monthsRemaining === 0) {
+                    status = 'completed';
+                    statusText = '✅ Completed';
+                    rowClass = 'completed';
+                } else if (today < startDate) {
+                    status = 'upcoming';
+                    statusText = '🔜 Upcoming';
+                }
+                
+                return `
+                    <tr class="${rowClass}">
+                        <td>${item.srNo}</td>
+                        <td>
+                            <strong>${item.expense}</strong>
+                            <span class="status-badge ${status}">${statusText}</span>
+                        </td>
+                        <td><span class="amount">${formatCurrency(item.monthlyAmount)}</span></td>
+                        <td><span class="date">${formatDate(item.startDate)}</span></td>
+                        <td><span class="date">${formatDate(item.endDate)}</span></td>
+                        <td><span class="remaining">${formatCurrency(item.remainingAmount)}</span></td>
+                        <td>${item.monthsRemaining} months</td>
+                        <td>${item.bank}</td>
+                        <td><span class="badge ${item.term}">${item.term === 'short' ? '🍾 Short' : '🧨 Long'}</span></td>
+                        <td>
+                            <div>${progress}%</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: ${progress}%"></div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            tbody.innerHTML = rows;
+        }
+
+        // Sort function
+        function sortData(column) {
+            const thead = document.querySelector('thead');
+            const headers = thead.querySelectorAll('th');
+            
+            // Toggle sort direction
+            if (currentSort.column === column) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.column = column;
+                currentSort.direction = 'asc';
+            }
+
+            // Update header classes
+            headers.forEach(th => {
+                th.classList.remove('sorted-asc', 'sorted-desc');
+                if (th.dataset.column === column) {
+                    th.classList.add(`sorted-${currentSort.direction}`);
+                }
+            });
+
+            // Sort data
+            currentData.sort((a, b) => {
+                let aVal = a[column];
+                let bVal = b[column];
+
+                // Handle dates
+                if (column === 'startDate' || column === 'endDate') {
+                    aVal = new Date(aVal);
+                    bVal = new Date(bVal);
+                }
+
+                // Handle strings
+                if (typeof aVal === 'string') {
+                    aVal = aVal.toLowerCase();
+                    bVal = bVal.toLowerCase();
+                }
+
+                if (currentSort.direction === 'asc') {
+                    return aVal > bVal ? 1 : aVal < bVal ? -1 : 0;
+                } else {
+                    return aVal < bVal ? 1 : aVal > bVal ? -1 : 0;
+                }
+            });
+
+            renderTable();
+        }
+
+        // Filter function
+        function filterData() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            // Recalculate emiData before filtering to ensure current values
+            const freshData = processEmiData();
+            
+            currentData = freshData.filter(item => {
+                // Apply term filter
+                const termMatch = currentFilter === 'all' || item.term === currentFilter;
+                
+                // Apply search filter
+                const searchMatch = searchTerm === '' || 
+                    item.expense.toLowerCase().includes(searchTerm) ||
+                    item.bank.toLowerCase().includes(searchTerm) ||
+                    item.term.toLowerCase().includes(searchTerm);
+                
+                return termMatch && searchMatch;
+            });
+
+            renderSummary();
+            renderTable();
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            // Recalculate data on page load to ensure current values
+            emiData = processEmiData();
+            
+            // Initial render
+            renderSummary();
+            renderTable();
+
+            // Set current date
+            const today = new Date();
+            document.getElementById('currentDate').textContent = today.toLocaleDateString('en-IN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+
+            // Set last updated date
+            document.getElementById('lastUpdated').textContent = today.toLocaleDateString('en-IN', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            // Search input
+            document.getElementById('searchInput').addEventListener('input', filterData);
+
+            // Filter buttons
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    currentFilter = e.target.dataset.filter;
+                    filterData();
+                });
+            });
+
+            // Sort headers
+            document.querySelectorAll('th[data-column]').forEach(th => {
+                th.addEventListener('click', () => {
+                    sortData(th.dataset.column);
+                });
+            });
+        });
+    </script>
+</body>
+</html>
